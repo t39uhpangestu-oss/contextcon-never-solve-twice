@@ -1,0 +1,31 @@
+name: Extract archive
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract tarball into repository root
+        run: |
+          set -eux
+          mkdir -p /tmp/extract
+          tar -xzf contextcon-never-solve-twice.tar.gz -C /tmp/extract
+          find /tmp/extract -maxdepth 3 -print
+          shopt -s dotglob nullglob
+          entries=(/tmp/extract/*)
+          src=/tmp/extract
+          if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+            src="${entries[0]}"
+          fi
+          rm -rf "$src/.git"
+          cp -a "$src"/. .
+          rm -f contextcon-never-solve-twice.tar.gz .github/workflows/extract.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git status --short
+          git commit -m "Add ContextCon contents"
+          git push
